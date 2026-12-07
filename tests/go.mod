@@ -8,6 +8,6 @@ require (
 	webtyp.com/ddl v0.0.59
 	webtyp.com/fmt v1.0.3
 	webtyp.com/model v0.2.30
-	webtyp.com/sqlt v0.0.27
-	webtyp.com/storage v0.2.8
+	webtyp.com/sqlt v0.0.28
+	webtyp.com/storage v0.2.9
 )
