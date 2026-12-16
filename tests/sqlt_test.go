@@ -49,13 +49,14 @@ func TestTranslateInsert(t *testing.T) {
 
 func TestTranslateSelect(t *testing.T) {
 	sql, _, err := sqlt.Translate(storage.Query{
-		Action: storage.ActionReadAll,
-		Table:  "users",
+		Action:  storage.ActionReadAll,
+		Table:   "users",
+		Columns: []string{"id", "name"},
 	}, testModel{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "SELECT * FROM users"
+	want := "SELECT id, name FROM users"
 	if sql != want {
 		t.Errorf("got %q, want %q", sql, want)
 	}
@@ -65,12 +66,13 @@ func TestTranslateSelectWhere(t *testing.T) {
 	sql, args, err := sqlt.Translate(storage.Query{
 		Action:     storage.ActionReadOne,
 		Table:      "users",
+		Columns:    []string{"id", "name"},
 		Conditions: []storage.Condition{storage.Eq("id", 1)},
 	}, testModel{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "SELECT * FROM users WHERE id = ?"
+	want := "SELECT id, name FROM users WHERE id = ?"
 	if sql != want {
 		t.Errorf("got %q, want %q", sql, want)
 	}
@@ -233,17 +235,27 @@ func TestTranslateNullConditions(t *testing.T) {
 	sql, args, err := sqlt.Translate(storage.Query{
 		Action:     storage.ActionReadAll,
 		Table:      "users",
+		Columns:    []string{"id", "name"},
 		Conditions: []storage.Condition{storage.IsNotNull("age")},
 	}, testModel{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "SELECT * FROM users WHERE age IS NOT NULL"
+	want := "SELECT id, name FROM users WHERE age IS NOT NULL"
 	if sql != want {
 		t.Errorf("got %q, want %q", sql, want)
 	}
 	if len(args) != 0 {
 		t.Errorf("expected 0 args, got %d", len(args))
+	}
+}
+
+func TestTranslate_ReadWithoutColumnsIsRefused(t *testing.T) {
+	for _, a := range []storage.Action{storage.ActionReadOne, storage.ActionReadAll} {
+		_, _, err := sqlt.Translate(storage.Query{Action: a, Table: "users"}, testModel{})
+		if !storage.IsReadWithoutColumns(err) {
+			t.Fatalf("Translate(%v without Columns) = %v, want ErrReadWithoutColumns", a, err)
+		}
 	}
 }
 

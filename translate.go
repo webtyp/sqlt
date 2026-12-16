@@ -20,6 +20,7 @@ var (
 	stmtRenameColumn = "RENAME COLUMN"
 	stmtDropColumn   = "DROP COLUMN"
 	stmtCopyColumn   = "UPDATE (copy column)"
+	stmtCreateIndex  = "CREATE INDEX"
 	stmtInsert       = "INSERT"
 	stmtSelect       = "SELECT"
 	stmtUpdate       = "UPDATE"
@@ -57,6 +58,8 @@ func translateDDL(s ddl.Stmt, m model.Model) (string, []any, error) {
 		return buildDropColumn(s)
 	case ddl.OpCopyColumn:
 		return buildCopyColumn(s)
+	case ddl.OpCreateIndex:
+		return buildCreateIndex(s)
 	default:
 		return "", nil, fmt.Errf("unknown DDL op: %v", s.Op)
 	}
@@ -172,6 +175,18 @@ func buildCopyColumn(s ddl.Stmt) (string, []any, error) {
 		s.Table, s.ColumnName, s.OldName, s.ColumnName, s.OldName), nil, nil
 }
 
+func buildCreateIndex(s ddl.Stmt) (string, []any, error) {
+	if s.Table == "" || s.Index == nil || len(s.Index.Fields) == 0 {
+		return "", nil, fmt.Err(errIncomplete, stmtCreateIndex)
+	}
+	prefix := "CREATE INDEX IF NOT EXISTS "
+	if s.Index.Unique {
+		prefix = "CREATE UNIQUE INDEX IF NOT EXISTS "
+	}
+	return fmt.Sprintf("%s%s ON %s (%s)",
+		prefix, model.IndexName(s.Table, *s.Index), s.Table, fmt.Convert(s.Index.Fields).Join(", ").String()), nil, nil
+}
+
 func sqliteColumnType(f model.Field) string {
 	if f.Type.Storage() == model.FieldText && f.Maximum > 0 {
 		return fmt.Sprintf("VARCHAR(%d)", f.Maximum)
@@ -230,10 +245,10 @@ func buildSelect(q storage.Query) (string, []any, error) {
 	if q.Table == "" {
 		return "", nil, fmt.Err(errIncomplete, stmtSelect)
 	}
-	cols := "*"
-	if len(q.Columns) > 0 {
-		cols = fmt.Convert(q.Columns).Join(", ").String()
+	if len(q.Columns) == 0 {
+		return "", nil, storage.ErrReadWithoutColumns
 	}
+	cols := fmt.Convert(q.Columns).Join(", ").String()
 
 	whereSQL, args, err := buildConditions(q.Conditions)
 	if err != nil {
