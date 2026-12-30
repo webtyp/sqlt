@@ -245,10 +245,22 @@ func buildSelect(q storage.Query) (string, []any, error) {
 	if q.Table == "" {
 		return "", nil, fmt.Err(errIncomplete, stmtSelect)
 	}
-	if len(q.Columns) == 0 {
+	if len(q.Columns) == 0 && len(q.Aggregates) == 0 {
 		return "", nil, storage.ErrReadWithoutColumns
 	}
-	cols := fmt.Convert(q.Columns).Join(", ").String()
+	selectParts := make([]string, 0, len(q.Columns)+len(q.Aggregates))
+	selectParts = append(selectParts, q.Columns...)
+	for _, a := range q.Aggregates {
+		switch a.Op() {
+		case storage.AggCount:
+			selectParts = append(selectParts, "COUNT(*)")
+		case storage.AggSum:
+			selectParts = append(selectParts, fmt.Sprintf("COALESCE(SUM(%s), 0)", a.Column()))
+		default:
+			return "", nil, fmt.Errf("sqlt: unknown aggregate op: %s", string(a.Op()))
+		}
+	}
+	cols := fmt.Convert(selectParts).Join(", ").String()
 
 	whereSQL, args, err := buildConditions(q.Conditions)
 	if err != nil {

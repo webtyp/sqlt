@@ -6,5 +6,5 @@ require (
 	webtyp.com/ddl v0.0.70
 	webtyp.com/fmt v1.0.3
 	webtyp.com/model v0.3.0
-	webtyp.com/storage v0.2.18
+	webtyp.com/storage v0.3.0
 )

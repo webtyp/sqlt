@@ -24,3 +24,5 @@
 | [TestTranslateUpdate](../tests/sqlt_test.go) | Translate update |
 | [TestOnDelete_SQLite](../tests/translate_test.go) | On delete: sq lite |
 | [TestVarchar_SQLite](../tests/translate_test.go) | Varchar: sq lite |
+
+| [TestTranslateAggregateSelect](../tests/aggregate_test.go) | Compiles COUNT(*) and COALESCE(SUM(col), 0) with GROUP BY from storage.Query |
