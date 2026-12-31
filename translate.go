@@ -39,7 +39,7 @@ func translateQuery(q storage.Query, m model.Model) (string, []any, error) {
 	case storage.ActionDelete:
 		return buildDelete(q)
 	default:
-		return "", nil, fmt.Errf("unknown query action: %v", q.Action)
+		return "", nil, fmt.Errf("unknown query action: %d", int(q.Action))
 	}
 }
 
@@ -61,7 +61,7 @@ func translateDDL(s ddl.Stmt, m model.Model) (string, []any, error) {
 	case ddl.OpCreateIndex:
 		return buildCreateIndex(s)
 	default:
-		return "", nil, fmt.Errf("unknown DDL op: %v", s.Op)
+		return "", nil, fmt.Errf("unknown DDL op: %d", int(s.Op))
 	}
 }
 
