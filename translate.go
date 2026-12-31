@@ -19,6 +19,7 @@ var (
 	stmtAddColumn    = "ADD COLUMN"
 	stmtRenameColumn = "RENAME COLUMN"
 	stmtDropColumn   = "DROP COLUMN"
+	stmtDropNotNull  = "ALTER COLUMN (drop not null)"
 	stmtCopyColumn   = "UPDATE (copy column)"
 	stmtCreateIndex  = "CREATE INDEX"
 	stmtInsert       = "INSERT"
@@ -58,6 +59,8 @@ func translateDDL(s ddl.Stmt, m model.Model) (string, []any, error) {
 		return buildDropColumn(s)
 	case ddl.OpCopyColumn:
 		return buildCopyColumn(s)
+	case ddl.OpDropNotNull:
+		return buildDropNotNull(s)
 	case ddl.OpCreateIndex:
 		return buildCreateIndex(s)
 	default:
@@ -165,6 +168,14 @@ func buildDropColumn(s ddl.Stmt) (string, []any, error) {
 		return "", nil, fmt.Err(errIncomplete, stmtDropColumn)
 	}
 	return fmt.Sprintf("ALTER TABLE %s DROP COLUMN %s", s.Table, s.ColumnName), nil, nil
+}
+
+// buildDropNotNull needs SQLite 3.53 or later.
+func buildDropNotNull(s ddl.Stmt) (string, []any, error) {
+	if s.Table == "" || s.ColumnName == "" {
+		return "", nil, fmt.Err(errIncomplete, stmtDropNotNull)
+	}
+	return fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s DROP NOT NULL", s.Table, s.ColumnName), nil, nil
 }
 
 func buildCopyColumn(s ddl.Stmt) (string, []any, error) {
